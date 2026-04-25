@@ -1,0 +1,21 @@
+FROM openjdk:21-jdk-slim
+
+SHELL ["/bin/bash", "-c"]
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y maven
+
+ONBUILD COPY . .
+
+ONBUILD RUN mvn dependency:resolve -f app/pom.xml
+
+ONBUILD RUN mvn package -f app/pom.xml
+
+ONBUILD RUN cp app/target/app.jar /app/app.jar
+
+ONBUILD RUN rm -rf app
+
+ONBUILD RUN apt-get remove -y maven && apt-get autoremove -y
+
+ONBUILD CMD ["java", "-jar", "/app/app.jar"]

@@ -1,0 +1,41 @@
+services:
+  jenkins:
+    build:
+      .
+    privileged: true
+    restart: unless-stopped
+    container_name: jenkins
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./my_marvin.yml:/var/jenkins_home/jenkins.yaml
+      - ./job_dsl.groovy:/job_dsl.groovy
+      - ./init.groovy.d/autoApproveDSL.groovy:/var/jenkins_home/init.groovy.d/autoApproveDSL.groovy
+      - ./images:/images
+      - ./detect_language.sh:/detect_language.sh
+      - ./generate_deploymentFile.sh:/generate_deploymentFile.sh
+      - ./.kube:/root/.kube
+    ports:
+      - 4000:8080
+    networks:
+      - jenkins
+    env_file:
+      - .env
+
+  docker-registery:
+    image: registry:2.7
+    container_name: docker-registery
+    ports:
+      - "5000:5000"
+    networks:
+      - jenkins
+    volumes:
+      - registry-data:/var/lib/registry
+
+volumes:
+  jenkins-data:
+  registry-data:
+
+networks:
+  jenkins:
+    driver: bridge

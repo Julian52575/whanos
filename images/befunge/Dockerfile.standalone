@@ -1,0 +1,27 @@
+FROM localhost:5000/whanos-befunge AS builder
+
+FROM node:14.17.5
+
+WORKDIR /app
+COPY --from=builder /app /app
+RUN npm install befunge93
+
+RUN echo "const Befunge = require('befunge93'); \
+let befunge = new Befunge(); \
+const fileName = process.argv[2]; \
+const fs = require('fs'); \
+try { \
+    if (!fs.existsSync(fileName)) \
+        throw new Error('File not found'); \
+} \
+catch (err) { \
+    console.error(err); \
+    return; \
+} \
+const code = fs.readFileSync(fileName, 'utf8'); \
+ \
+befunge.run(code).then((output) => { \
+        console.log(output); \
+    });" > /app/run.js
+
+CMD ["node", "/app/run.js", "/app/main.bf"]

@@ -1,0 +1,13 @@
+FROM localhost:5000/whanos-c AS builder
+
+FROM alpine:3.14
+
+RUN apk add --no-cache bash gcompat
+
+SHELL ["/bin/bash", "-c"]
+
+COPY --from=builder /app /app
+
+WORKDIR /app
+
+CMD ["./compiled-app"]

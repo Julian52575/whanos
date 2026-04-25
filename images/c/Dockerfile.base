@@ -1,0 +1,13 @@
+FROM gcc:11.2
+
+SHELL ["/bin/bash", "-c"]
+
+WORKDIR /app
+
+ONBUILD COPY . /app
+
+ONBUILD RUN make
+
+ONBUILD RUN rm -rf Makefile app
+
+ONBUILD CMD ["./compiled-app"]

@@ -1,0 +1,11 @@
+FROM node:14.17.5
+
+WORKDIR /app
+
+SHELL ["/bin/bash", "-c"]
+
+ONBUILD COPY . .
+
+ONBUILD RUN npm install
+
+ONBUILD CMD [ "node", "." ]

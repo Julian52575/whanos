@@ -1,0 +1,79 @@
+---
+- name: Playbook pour installer Docker, Docker Compose et exécuter Docker Compose
+  hosts: node1
+  become: true
+  tasks:
+
+    - name: Mise à jour des paquets Ubuntu
+      apt:
+        update_cache: yes
+        upgrade: yes
+
+    - name: Installation de Docker
+      apt:
+        name: docker.io
+        state: present
+
+    - name: Install docker-compose
+      apt:
+        name: docker-compose
+        state: present
+
+    - name: Vérifier l'installation de Docker
+      command: docker --version
+
+    - name: Vérifier l'installation de Docker Compose
+      command: docker-compose --version
+
+    - name: Copier le fichier Jenkins depuis l'hôte
+      copy:
+        src: ../jenkins
+        dest: /
+        mode: '0644'
+
+    - name: Copie du dossier images
+      ansible.builtin.copy:
+        src: ../images
+        dest: /jenkins
+        mode: '0755'
+
+    - name: Vérifier si 'detect language' est exécutable
+      ansible.builtin.file:
+        path: /jenkins/detect_language.sh
+        state: file
+        mode: '0755'
+      register: detect_language_status
+
+    - name: Vérifier si generate reployment est exécutable
+      ansible.builtin.file:
+        path: /jenkins/generate_deploymentFile.sh
+        state: file
+        mode: '0755'
+      register: generate_redeployment_status
+
+    - name: Enable and start docker service
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Create .kube directory in /jenkins
+      ansible.builtin.file:
+        path: /jenkins/.kube
+        state: directory
+        mode: '0755'
+
+    - name: Copier le fichier .kube/config sur l'hôte distant (copie locale à distante)
+      command: cp /root/.kube/config /jenkins/.kube/config
+
+    - name: Change IP of Kubernetes cluster in the copied config
+      ansible.builtin.replace:
+        path: /jenkins/.kube/config
+        regexp: '127\.0\.0\.1'
+        replace: '{{ ansible_host }}'
+
+    - name: Exécuter docker-compose dans le dossier Jenkins
+      ansible.builtin.command:
+        cmd: docker-compose up --build -d
+      args:
+        chdir: /jenkins
